@@ -13,6 +13,31 @@ import (
 	"github.com/google/blueprint/proptools"
 )
 
+func kernelPrebuiltModule(ctx android.LoadHookContext, kernelPath, stem string) string {
+	if kernelPath == "" || strings.HasPrefix(kernelPath, ":") {
+		return kernelPath
+	}
+
+	kernelDir := filepath.Dir(kernelPath)
+	kernelBase := filepath.Base(kernelPath)
+	kernelFilegroupName := generatedModuleName(ctx.Config(), "kernel"+stem) // to prevent name collisions.
+
+	ctx.CreateModuleInDirectory(
+		android.FileGroupFactory,
+		kernelDir,
+		&struct {
+			Name       *string
+			Srcs       []string
+			Visibility []string
+		}{
+			Name:       proptools.StringPtr(kernelFilegroupName),
+			Srcs:       []string{kernelBase},
+			Visibility: []string{"//visibility:public"},
+		},
+	)
+	return ":" + kernelFilegroupName
+}
+
 // helper function to create boot.img and boot_16k.img
 func createBootImageCommon(ctx android.LoadHookContext, kernelPath string, prebuiltBootImagePath string, dtbImg dtbImg, stem *string) bool {
 	getPartitionSize := func(partitionVariables android.PartitionVariables) proptools.Configurable[int64] {
@@ -79,27 +104,7 @@ func createBootImageCommon(ctx android.LoadHookContext, kernelPath string, prebu
 		return false
 	}
 
-	kernelModule := kernelPath
-	if !strings.HasPrefix(kernelPath, ":") {
-		kernelDir := filepath.Dir(kernelPath)
-		kernelBase := filepath.Base(kernelPath)
-		kernelFilegroupName := generatedModuleName(ctx.Config(), "kernel"+*stem) // to prevent name collisions.
-
-		ctx.CreateModuleInDirectory(
-			android.FileGroupFactory,
-			kernelDir,
-			&struct {
-				Name       *string
-				Srcs       []string
-				Visibility []string
-			}{
-				Name:       proptools.StringPtr(kernelFilegroupName),
-				Srcs:       []string{kernelBase},
-				Visibility: []string{"//visibility:public"},
-			},
-		)
-		kernelModule = ":" + kernelFilegroupName
-	}
+	kernelModule := kernelPrebuiltModule(ctx, kernelPath, *stem)
 
 	var cmdline []string
 	if !buildingVendorBootImage(partitionVariables) {
@@ -187,6 +192,7 @@ func createRecoveryBootImage(ctx android.LoadHookContext, dtbImg dtbImg) bool {
 			// Soong analysis.
 			return false
 		}
+		kernel = kernelPrebuiltModule(ctx, kernel, "recovery.img")
 	}
 
 	var cmdline []string
