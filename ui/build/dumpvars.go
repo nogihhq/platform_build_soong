@@ -540,6 +540,21 @@ func runMakeProductConfig(ctx Context, config Config) {
 
 	ctx.Metrics.SetSoongOnly(config.soongOnlyRequested)
 
+	// Reuse the product configuration already queried above for Meow's header.
+	if socket, _ := env.Get("MEOW_STATUS_SOCKET"); socket != "" {
+		if stream := newMeowAnalysisForwarder(socket); stream != nil {
+			header := map[string]string{"soong_only": strconv.FormatBool(config.soongOnlyRequested)}
+			for _, key := range []string{"PLATFORM_VERSION", "UWU_VERSION", "TARGET_PRODUCT", "TARGET_RELEASE", "TARGET_BUILD_VARIANT", "TARGET_ARCH"} {
+				header[key] = makeVars[key]
+			}
+			if header["TARGET_RELEASE"] == "" {
+				header["TARGET_RELEASE"], _ = env.Get("TARGET_RELEASE")
+			}
+			stream.send(meowStatusEvent{Type: "build_config", BuildConfig: header, Targets: config.Arguments()})
+			_ = stream.connection.Close()
+		}
+	}
+
 	// Preserve the release-product opt-in for callers that explicitly disable the
 	// default in their configuration.
 	if !config.incrementalBuildActionsSetInEnv && makeVars["RELEASE_SOONG_INCREMENTAL_ANALYSIS"] == "true" {

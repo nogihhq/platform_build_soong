@@ -40,13 +40,15 @@ const (
 )
 
 type meowStatusEvent struct {
-	Type                  string `json:"type"`
-	ID                    uint64 `json:"id,omitempty"`
-	Description           string `json:"description,omitempty"`
-	StartedUnixNano       int64  `json:"started_unix_nano,omitempty"`
-	Total                 int    `json:"total,omitempty"`
-	Completed             int    `json:"completed,omitempty"`
-	EstimatedTimeUnixNano int64  `json:"estimated_time_unix_nano,omitempty"`
+	Type                  string            `json:"type"`
+	ID                    uint64            `json:"id,omitempty"`
+	Description           string            `json:"description,omitempty"`
+	StartedUnixNano       int64             `json:"started_unix_nano,omitempty"`
+	Total                 int               `json:"total,omitempty"`
+	Completed             int               `json:"completed,omitempty"`
+	EstimatedTimeUnixNano int64             `json:"estimated_time_unix_nano,omitempty"`
+	BuildConfig           map[string]string `json:"build_config,omitempty"`
+	Targets               []string          `json:"targets,omitempty"`
 }
 
 // meowStatusForwarder mirrors build action events to Meow's compact TUI.
