@@ -80,7 +80,7 @@ type avbAddHashFooterProperties struct {
 func avbAddHashFooterFactory() android.Module {
 	module := &avbAddHashFooter{}
 	module.AddProperties(&module.properties)
-	android.InitAndroidArchModule(module, android.DeviceSupported, android.MultilibCommon)
+	android.InitAndroidArchModule(module, android.DeviceSupported, android.MultilibFirst)
 	android.InitDefaultableModule(module)
 	return module
 }
