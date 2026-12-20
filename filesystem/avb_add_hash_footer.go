@@ -151,7 +151,12 @@ func (a *avbAddHashFooter) GenerateAndroidBuildActions(ctx android.ModuleContext
 	ctx.InstallFile(a.installDir, a.installFileName(), output)
 	a.output = output
 
-	setCommonFilesystemInfo(ctx, a)
+	android.SetProvider(ctx, FilesystemProvider, FilesystemInfo{
+		ModuleName:       ctx.ModuleName(),
+		PartitionName:    proptools.StringDefault(a.properties.Partition_name, a.BaseModuleName()),
+		Output:           output,
+		SignedOutputPath: output,
+	})
 }
 
 func addAvbProp(ctx android.ModuleContext, cmd *android.RuleBuilderCommand, prop avbProp) {
