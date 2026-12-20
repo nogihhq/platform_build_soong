@@ -42,6 +42,8 @@ type prebuiltKernelModules struct {
 	android.ModuleBase
 
 	properties PrebuiltKernelModulesProperties
+	loadFile   android.Path
+	installDir android.InstallPath
 }
 
 type PrebuiltKernelModulesProperties struct {
@@ -271,6 +273,8 @@ func (pkm *prebuiltKernelModules) GenerateAndroidBuildActions(ctx android.Module
 	if pkm.KernelVersion() != "" {
 		installDir = installDir.Join(ctx, pkm.KernelVersion())
 	}
+	pkm.loadFile = loadFile
+	pkm.installDir = installDir
 
 	var dests []string
 	var srcs []string
@@ -290,6 +294,23 @@ func (pkm *prebuiltKernelModules) GenerateAndroidBuildActions(ctx android.Module
 			Srcs:  srcs,
 			Dests: dests,
 		})
+}
+
+func (pkm *prebuiltKernelModules) AndroidMkEntries() []android.AndroidMkEntries {
+	if pkm.loadFile == nil {
+		return nil
+	}
+	return []android.AndroidMkEntries{{
+		Class:      "ETC",
+		OutputFile: android.OptionalPathForPath(pkm.loadFile),
+		ExtraEntries: []android.AndroidMkExtraEntriesFunc{
+			func(ctx android.AndroidMkExtraEntriesContext, entries *android.AndroidMkEntries) {
+				entries.SetString("LOCAL_MODULE_PATH", pkm.installDir.String())
+				entries.SetString("LOCAL_INSTALLED_MODULE_STEM", "modules.load")
+				entries.SetBoolIfTrue("LOCAL_UNINSTALLABLE_MODULE", !pkm.installable())
+			},
+		},
+	}}
 }
 
 // Return a string representation of the dlkm partition this module is installed on,
